@@ -43,6 +43,37 @@ Offset  Size   Field
 
 The user gains speed. The cloud gains servers off the plug.
 
+See [BENCHMARK.md](BENCHMARK.md) for the full independent verification report (`fork+execve`, `dlopen/dlclose`, `fread` vs `mmap` zero-copy, W^X resident table, real C11 `.qos` execution, and Amdahl fleet impact).
+
+---
+
+## Quick Start & Self-Contained Validation
+
+```bash
+# Build everything (C11, zero dependencies, -Wall -Wextra -Werror) and run all tests
+make test
+
+# Run the standardized benchmark suite on your hardware
+make bench
+
+# Launch the interactive validation menu (policy tests, real C11 .qos W^X execution, live bench)
+make demo
+
+# Build a single self-contained ~740 KB static Linux x86_64 binary
+make static
+./build/qcos-demo-static --all
+
+# Build a minimal bootable Linux x86_64 VM ISO (VirtualBox / VMware / QEMU)
+make iso
+```
+
+Or run via Docker:
+
+```bash
+docker build -t qcloudos .
+docker run -it --rm qcloudos
+```
+
 ## License
 
 MIT

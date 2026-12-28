@@ -1,0 +1,71 @@
+name: Build, Test & Release VM
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build all targets (C11 -Wall -Wextra -Werror)
+        run: make all static
+
+      - name: Run full verification suite
+        run: make test
+
+      - name: Run standardized benchmark suite
+        run: make bench
+
+      - name: Build minimal bootable VM ISO
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            busybox-static cpio grub-pc-bin grub-efi-amd64-bin xorriso mtools
+          if ! ls /boot/vmlinuz-* >/dev/null 2>&1; then
+            sudo apt-get install -y --no-install-recommends linux-image-virtual
+          fi
+          sudo chmod a+r /boot/vmlinuz-*
+          make iso
+          cd build && sha256sum qcos-demo-static qcloudos-v0.2-x86_64.iso mod_real.qos > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload downloadable validation artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: qcloudos-validation-linux-x86_64
+          path: |
+            build/qcos-demo-static
+            build/qcloudos-v0.2-x86_64.iso
+            build/mod_real.qos
+            build/SHA256SUMS.txt
+
+  release:
+    needs: build-and-test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: qcloudos-validation-linux-x86_64
+          path: dist
+
+      - name: Publish GitHub Release on version tag
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/qcos-demo-static
+            dist/qcloudos-v0.2-x86_64.iso
+            dist/mod_real.qos
+            dist/SHA256SUMS.txt

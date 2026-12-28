@@ -125,3 +125,35 @@ Para consolidar o projeto frente à comunidade de engenharia Linux/kernel, os 4 
 
 *Assinado digitalmente na sessão de verificação técnica:*  
 **Antigravity — Verificação Independente de Build & Benchmarks (`jrqsoft/QCloudOS @ 3b747d9`, 2026-12-28)**
+
+---
+
+## 6. Atualização `v0.2` — Módulo C11 Real (`.qos` W^X), VM Bootável e Impacto em Frota
+
+Todos os 4 itens recomendados na seção 5 foram implementados na `v0.2` com **0 warnings** (`-O3 -std=c11 -Wall -Wextra -Werror`):
+
+- **Módulo C11 real (`examples/mod_real.c` → `tools/elf2qos.py` → `build/mod_real.qos`):**
+  - `SplitMix64` + lookup table em `.rodata` (acesso RIP-relative), reduzido de **4.744 B** (ELF64) para **176 B** (`.qos`, **−96,3%**, `EXEC-READY`).
+  - Carregado com **W^X** (`mmap RW` → `mprotect RX`) e executado a **~3,1–4,2 ns/chamada** (`~7–10` ciclos/op, `0` page faults).
+- **Validação plug-and-play:**
+  - `make static` → binário único estático **`build/qcos-demo-static` (~739 KB)** sem dependências externas.
+  - `make iso` → ISO híbrida bootável **`build/qcloudos-v0.2-x86_64.iso` (~21 MB)** testada ao vivo em QEMU (`Linux 6.8.0-163-generic`, BusyBox + menu interativo Q-Cloud OS v0.2, exit code `0`).
+- **Impacto estimado de frota (Lei de Amdahl):**
+
+$$\text{Fração economizada} \approx \frac{T_{\text{imposto}}}{T_{\text{imposto}} + T_{\text{útil}}}$$
+
+| Perfil de Carga | Trabalho Útil ($T_{\text{útil}}$) | vs. `spawn` bare-metal (891 µs) | vs. `dlopen` (77 µs) |
+|---|---:|---:|---:|
+| Micro-tarefa / FaaS / filtro | 100 µs | **~90% servidores economizados** | **~43% servidores economizados** |
+| Handler curto | 1 ms | **~47% servidores economizados** | **~7,1% servidores economizados** |
+| Job pesado (DB, vídeo, IA) | 100 ms | **< 1%** (não é o gargalo) | **< 0,1%** |
+
+### Reproduza na sua máquina
+
+```bash
+make test    # 8 testes de tabela/política, W^X, mod_real.qos e qcos-demo --all
+make bench   # suíte comparativa padronizada
+make demo    # menu interativo local
+make static  # binário único estático (~739 KB)
+make iso     # ISO bootável para VirtualBox / VMware / QEMU (~21 MB)
+```
