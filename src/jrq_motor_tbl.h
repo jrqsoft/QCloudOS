@@ -7,6 +7,7 @@
 #define JQ_TBL_MAGIC      0x004C42544D51524AULL
 #define JQ_TBL_VERSION    1u
 #define JQ_SIZE_48_MASK   ((1ULL << 48) - 1ULL)
+#define JQ_TBL_MAX_BYTES  (64ULL * 1024ULL * 1024ULL)
 
 enum {
     JQ_TIER_RAM = 0,
@@ -43,6 +44,9 @@ typedef struct {
     uint32_t refcount;
     uint32_t reserved;
 } jq_tbl_entry_t;
+
+_Static_assert(sizeof(jq_tbl_hdr_t) == 32, "jq_tbl_hdr_t must be 32 bytes");
+_Static_assert(sizeof(jq_tbl_entry_t) == 32, "jq_tbl_entry_t must be 32 bytes");
 
 static inline uint64_t jq_pack_desc(uint16_t ctrl, uint64_t size_bytes) {
     return ((uint64_t)ctrl) | ((size_bytes & JQ_SIZE_48_MASK) << 16);

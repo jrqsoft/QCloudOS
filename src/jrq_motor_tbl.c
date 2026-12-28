@@ -34,6 +34,10 @@ int jq_validate_tbl_buffer(const void *buf, size_t len, int is_root_domain) {
         return -EBADMSG;
     }
 
+    if ((uint64_t)hdr.entry_cnt > (JQ_TBL_MAX_BYTES - sizeof(jq_tbl_hdr_t)) / sizeof(jq_tbl_entry_t)) {
+        return -EBADMSG;
+    }
+
     size_t expected_entries_len = (size_t)hdr.entry_cnt * sizeof(jq_tbl_entry_t);
     if (sizeof(jq_tbl_hdr_t) + expected_entries_len != len) {
         return -EBADMSG;
@@ -45,9 +49,10 @@ int jq_validate_tbl_buffer(const void *buf, size_t len, int is_root_domain) {
     }
 
     if (!is_root_domain) {
-        const jq_tbl_entry_t *entries = (const jq_tbl_entry_t *)payload;
         for (uint32_t i = 0; i < hdr.entry_cnt; i++) {
-            uint16_t ctrl = jq_get_ctrl(entries[i].packed);
+            jq_tbl_entry_t entry;
+            memcpy(&entry, payload + (size_t)i * sizeof(entry), sizeof(entry));
+            uint16_t ctrl = jq_get_ctrl(entry.packed);
             uint8_t tier = ctrl & 0x3u;
             if (!(ctrl & JQ_FLAG_USER_CTX)) {
                 return -EPERM;
@@ -85,6 +90,12 @@ int jq_load_motor_tbl(const char *path, int require_root_owner,
         }
     }
 
+    if (st.st_size < (off_t)sizeof(jq_tbl_hdr_t) ||
+        (uint64_t)st.st_size > JQ_TBL_MAX_BYTES) {
+        close(fd);
+        return -EFBIG;
+    }
+
     size_t len = (size_t)st.st_size;
     void *buf = malloc(len);
     if (!buf) {
@@ -95,7 +106,15 @@ int jq_load_motor_tbl(const char *path, int require_root_owner,
     size_t got = 0;
     while (got < len) {
         ssize_t n = read(fd, (uint8_t *)buf + got, len - got);
-        if (n <= 0) {
+        if (n < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            free(buf);
+            close(fd);
+            return -errno;
+        }
+        if (n == 0) {
             free(buf);
             close(fd);
             return -EIO;
