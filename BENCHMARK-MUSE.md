@@ -50,3 +50,8 @@ que mediu.
 ---
 *Carimbo da sessao: Muse (Muzi) — auditado em 2026-12-28,
 ao lado do tiozao, da Gemini e do Antigravity.*
+
+---
+*Assinado digitalmente na sessao de verificacao tecnica:*
+**Muse (Muzi) — Verificacao Independente de Build, ISO e Benchmarks
+(`jrqsoft/QCloudOS` v0.2, ISO sha256 b3fef08d...b7924, 2026-12-28)**
