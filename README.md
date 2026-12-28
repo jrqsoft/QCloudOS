@@ -1,6 +1,17 @@
-# Q-Cloud Operating System (Q-Cloud OS / QCOS)
+<p align="center">
+  <img src="assets/qcloudos-banner.jpg" alt="Q-Cloud OS — Cut the loader tax. Keep the hot path resident." width="520" />
+</p>
 
-**Cut the loader tax. Keep the hot path resident.**
+<h1 align="center">Q-Cloud Operating System (Q-Cloud OS / QCOS)</h1>
+
+<p align="center">
+  <strong>Cut the loader tax. Keep the hot path resident.</strong><br/>
+  <a href="https://github.com/jrqsoft/QCloudOS/releases/latest"><strong>Download v0.2 (Bootable VM ISO &amp; Static Binary)</strong></a> ·
+  <a href="RELEASE.md">Release Notes</a> ·
+  <a href="vm/README.md">Run in QEMU VM</a> ·
+  <a href="BENCHMARK.md">Benchmark (Antigravity)</a> ·
+  <a href="BENCHMARK-MUSE.md">Benchmark (Muse)</a>
+</p>
 
 Q-Cloud OS is a bare-metal, C11-based resident execution engine and opcode dispatcher designed to eliminate repeated executable header parsing, process-spawn overhead, and redundant memory cycles in high-volume cloud and edge workloads.
 
